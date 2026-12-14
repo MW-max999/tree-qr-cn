@@ -3,6 +3,10 @@ import { createStage } from './scene.js';
 const TITLE = '圣诞树二维码 · 把祝福藏进树里';
 const DEFAULT_LINK = '圣诞快乐！扫开这棵树，收下我的祝福';
 const MODE_KEY = 'tree-qr-cn-mode';
+const SITE_URL = 'https://mw-max999.github.io/tree-qr-cn/';
+// 二维码里放的是这棵树的链接（含内容、配色与挂饰），
+// 所以还要给链接本身留出位置。180 字节约 60 个汉字或一条常见长链接。
+const MAX_BYTES = 180;
 
 const THEMES = {
   classic: { name: '经典', light: '#287149', dark: '#77e3af' },
@@ -22,8 +26,6 @@ const PATHS = {
   moon: 'M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10ZM18 2v6m-3-3h6',
   sun: 'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
   snow: 'M12 1v22m-3-20 3 3 3-3M9 21l3-3 3 3M2.5 6.5l19 11m-19 0 19-11M3 10l4-1.1L6 5m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
-  x: 'M4 4l16 16M20 4L4 20',
-  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   check: 'M4 13l5 5L20 6',
   tree: 'M12 2l4.2 6.2h-2.6L18 14h-3l4 6H5l4-6H6l4.4-5.8H7.8zM12 20v3',
 };
@@ -51,7 +53,6 @@ const ornamentRow = $('ornaments');
 const themeRow = $('themes');
 const copyBtn = $('copyBtn');
 const downloadBtn = $('downloadBtn');
-const socials = $('socials');
 
 const state = {
   draft: DEFAULT_LINK,
@@ -82,40 +83,58 @@ function normalize(raw) {
 function currentError() {
   const normalized = normalize(state.draft);
   if (!normalized) return '请输入链接或祝福。';
-  if (new TextEncoder().encode(normalized).length > 256) {
-    return '换短一点的链接或祝福吧（最多 256 字节）。';
+  if (new TextEncoder().encode(normalized).length > MAX_BYTES) {
+    return `换短一点的链接或祝福吧（最多 ${MAX_BYTES} 字节）。`;
   }
   return '';
 }
 
 const appearance = () => state.mode ?? state.systemMode;
 
-function shareUrl() {
-  const normalized = normalize(state.draft);
-  if (!state.origin || !normalized || currentError()) return '';
-  const params = new URLSearchParams({
-    u: normalized,
-    theme: state.theme,
-    ornaments: state.ornaments,
-    mode: appearance(),
-  });
-  return `${state.origin}#${params}`;
+// 页面部署在 GitHub Pages 上；用 file:// 直接打开时也要能生成可扫的链接。
+const pageBase = () => state.origin || SITE_URL;
+
+function encodeMessage(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function updateSocials() {
-  const url = encodeURIComponent(shareUrl());
-  const message = encodeURIComponent('一棵藏着你祝福的圣诞树 🎄');
-  const hrefs = {
-    weibo: `https://service.weibo.com/share/share.php?url=${url}&title=${message}`,
-    x: `https://x.com/intent/tweet?text=${message}&url=${url}`,
-    mail: `mailto:?subject=${message}&body=${url}`,
-  };
-  for (const link of socials.querySelectorAll('a')) {
-    const href = hrefs[link.dataset.share];
-    if (shareUrl()) link.href = href;
-    else link.removeAttribute('href');
-    link.setAttribute('aria-disabled', shareUrl() ? 'false' : 'true');
-  }
+function decodeMessage(value) {
+  const padded = value.replace(/-/g, '+').replace(/_/g, '/');
+  const binary = atob(padded + '='.repeat((4 - (padded.length % 4)) % 4));
+  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+// 链接和英文原样放进 u=，中文与 emoji 用 base64url 放进 m=：
+// 前者不膨胀，后者比百分号编码短得多，二维码版本能低一截。
+function payloadParams(text) {
+  const params = new URLSearchParams();
+  if (/^[\x00-\x7F]*$/.test(text)) params.set('u', text);
+  else params.set('m', encodeMessage(text));
+  return params;
+}
+
+function shareUrl() {
+  const normalized = normalize(state.draft);
+  if (!normalized || currentError()) return '';
+  const params = payloadParams(normalized);
+  params.set('t', state.theme);
+  params.set('o', state.ornaments);
+  params.set('mode', appearance());
+  return `${pageBase()}#${params}`;
+}
+
+// 二维码里是能直接打开的页面链接，微信、相机扫码都会进到同一棵树。
+// 明暗模式跟查看者的设备走，所以不写进二维码，树和配色保持一致。
+function qrUrl() {
+  if (!state.value || currentError()) return '';
+  const params = payloadParams(state.value);
+  params.set('t', state.theme);
+  params.set('o', state.ornaments);
+  return `${pageBase()}#${params}`;
 }
 
 function sync() {
@@ -149,13 +168,12 @@ function sync() {
   collapseBtn.setAttribute('aria-label', state.collapsed ? '展开菜单' : '收起菜单');
   collapseBtn.style.transform = state.collapsed ? 'rotate(180deg)' : '';
   panel.classList.toggle('collapsed', state.collapsed);
-  updateSocials();
 }
 
 function applyBuild() {
   if (!stage) return;
   try {
-    stage.build(state.value, state.theme, state.ornaments);
+    stage.build(qrUrl() || state.value, state.theme, state.ornaments);
   } catch (event) {
     console.error(event);
     state.failed = true;
@@ -266,13 +284,6 @@ function renderOptions() {
   themeRow.innerHTML = Object.entries(THEMES).map(([key, theme]) =>
     `<button type="button" data-theme="${key}" aria-pressed="${state.theme === key}"
       ><i aria-hidden="true"></i>${theme.name}</button>`).join('');
-  socials.innerHTML = `
-    <a href="#" data-share="weibo" target="_blank" rel="noopener noreferrer"
-      aria-label="分享到微博" title="分享到微博"><span class="weibo-mark" aria-hidden="true">微</span></a>
-    <a href="#" data-share="x" target="_blank" rel="noopener noreferrer"
-      aria-label="分享到 X" title="分享到 X">${icon('x')}</a>
-    <a href="#" data-share="mail" target="_blank" rel="noopener noreferrer"
-      aria-label="用邮件分享" title="用邮件分享">${icon('mail')}</a>`;
 
   ornamentRow.addEventListener('click', (event) => {
     const button = event.target.closest('button[data-ornament]');
@@ -312,11 +323,17 @@ function renderSnow() {
 
 function readHash() {
   const params = new URLSearchParams(window.location.hash.slice(1));
+  // m= 是 base64url 编码的文本；u= 是旧版链接里原样放进来的文本。
+  const packed = params.get('m');
   const shared = params.get('u');
-  if (shared) state.draft = shared;
-  const palette = params.get('theme');
+  if (packed) {
+    try { state.draft = decodeMessage(packed); } catch { /* 链接坏了就保持默认内容 */ }
+  } else if (shared) {
+    state.draft = shared;
+  }
+  const palette = params.get('theme') ?? params.get('t');
   if (Object.hasOwn(THEMES, palette)) state.theme = palette;
-  const style = params.get('ornaments');
+  const style = params.get('ornaments') ?? params.get('o');
   if (Object.hasOwn(ORNAMENTS, style)) state.ornaments = style;
   // 打开别人分享的树，不应该覆盖查看者自己的明暗偏好。
   let preference = params.get('mode');
@@ -393,7 +410,7 @@ function boot() {
 
   try {
     stage = createStage(canvas, backing);
-    stage.build(state.value, state.theme, state.ornaments);
+    stage.build(qrUrl() || state.value, state.theme, state.ornaments);
     state.ready = true;
     loading.hidden = true;
     // 方便调试与自动化测试；页面功能不依赖它。

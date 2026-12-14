@@ -220,22 +220,6 @@ button, input { font: inherit; color: inherit; }
 
 .bar { position: fixed; bottom: 20px; left: 24px; }
 
-.credit {
-  pointer-events: auto;
-  font-size: 13px;
-  letter-spacing: 0.02em;
-  color: color-mix(in srgb, currentColor 65%, transparent);
-  text-decoration: none;
-}
-
-.credit:hover { opacity: 0.7; }
-.credit strong { font-weight: 600; }
-
-/* 桌面端把署名放到右下角，避开舞台下方的提示。 */
-@media (min-width: 781px) {
-  .bar { left: auto; right: 24px; }
-}
-
 .bar button,
 .mode {
   border: 1px solid var(--line);
@@ -294,8 +278,7 @@ button, input { font: inherit; color: inherit; }
   font-size: 13px;
 }
 
-.row,
-.socials { display: flex; gap: 6px; }
+.row { display: flex; gap: 6px; }
 
 .row {
   border-top: 1px solid var(--line);
@@ -303,8 +286,7 @@ button, input { font: inherit; color: inherit; }
   margin-top: 10px;
 }
 
-.panel button,
-.socials a {
+.panel button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -344,11 +326,9 @@ button, input { font: inherit; color: inherit; }
   box-shadow: inset 0 0 0 1px #00000012;
 }
 
-.actions,
-.socials { gap: 8px; }
+.actions { gap: 8px; }
 
-.actions button,
-.socials a {
+.actions button {
   flex: 1;
   line-height: 20px;
   border-radius: 12px;
@@ -360,20 +340,8 @@ button, input { font: inherit; color: inherit; }
 }
 
 .actions button[aria-pressed] { background: transparent; }
-.socials { margin-top: 8px; }
-.socials a { padding: 8px 0; }
 
-.actions button:hover,
-.socials a:hover { opacity: 0.65; }
-
-.socials a[aria-disabled=true] { pointer-events: none; opacity: 0.4; }
-
-.weibo-mark {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  font-family: var(--serif);
-}
+.actions button:hover { opacity: 0.65; }
 
 /* 雪花在画布后面飘。雪地底板本身是不透明的。 */
 .snow {
@@ -416,8 +384,7 @@ button, input { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   .snow i { animation-play-state: paused; }
-  .panel button,
-  .socials a { transition: none; }
+  .panel button { transition: none; }
 }
 
 @media (max-width: 780px) {
@@ -443,7 +410,7 @@ button, input { font: inherit; color: inherit; }
     display: flex;
     position: static;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
   }
 
   .bar button { display: grid; }
