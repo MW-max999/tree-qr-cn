@@ -4,6 +4,9 @@ const TITLE = '圣诞树二维码 · 把祝福藏进树里';
 const DEFAULT_LINK = '圣诞快乐！扫开这棵树，收下我的祝福';
 const MODE_KEY = 'tree-qr-cn-mode';
 const SITE_URL = 'https://mw-max999.github.io/tree-qr-cn/';
+// 进入页面要先输的 4 位验证码；改这里即可换码。
+const GATE_CODE = '0316';
+const GATE_KEY = 'tree-qr-cn-gate';
 // 二维码里放的是这棵树的链接（含内容、配色与挂饰），
 // 所以还要给链接本身留出位置。180 字节约 60 个汉字或一条常见长链接。
 const MAX_BYTES = 180;
@@ -53,6 +56,10 @@ const ornamentRow = $('ornaments');
 const themeRow = $('themes');
 const copyBtn = $('copyBtn');
 const downloadBtn = $('downloadBtn');
+const gate = $('gate');
+const gateCard = $('gateCard');
+const gateCode = $('gateCode');
+const gateError = $('gateError');
 
 const state = {
   draft: DEFAULT_LINK,
@@ -406,8 +413,64 @@ function boot() {
   copyBtn.addEventListener('click', copyLink);
   downloadBtn.addEventListener('click', download);
 
+  gate.addEventListener('submit', (event) => {
+    event.preventDefault();
+    attemptGate();
+  });
+  gateCode.addEventListener('input', () => {
+    const digits = gateCode.value.replace(/\D/g, '').slice(0, 4);
+    if (gateCode.value !== digits) gateCode.value = digits;
+    gateError.textContent = '';
+    gateCard.classList.remove('shake');
+    if (digits.length === 4) attemptGate();
+  });
+
   sync();
 
+  if (gatePassed()) {
+    gate.hidden = true;
+    startStage();
+  } else {
+    openGate();
+  }
+}
+
+function gatePassed() {
+  try { return sessionStorage.getItem(GATE_KEY) === GATE_CODE; } catch { return false; }
+}
+
+function openGate() {
+  document.body.classList.add('locked');
+  gate.hidden = false;
+  gateCode.focus({ preventScroll: true });
+}
+
+function closeGate() {
+  document.body.classList.remove('locked');
+  gate.classList.add('leaving');
+  gateCode.blur();
+  setTimeout(() => {
+    gate.hidden = true;
+    gate.classList.remove('leaving');
+  }, 340);
+}
+
+function attemptGate() {
+  if (gateCode.value !== GATE_CODE) {
+    gateError.textContent = '验证码不对，再试一次。';
+    gateCard.classList.remove('shake');
+    void gateCard.offsetWidth;
+    gateCard.classList.add('shake');
+    gateCode.select();
+    return;
+  }
+  try { sessionStorage.setItem(GATE_KEY, GATE_CODE); } catch { /* ignore */ }
+  closeGate();
+  startStage();
+}
+
+function startStage() {
+  if (stage || state.ready || state.failed) return;
   try {
     stage = createStage(canvas, backing);
     stage.build(qrUrl() || state.value, state.theme, state.ornaments);

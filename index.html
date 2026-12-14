@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
@@ -17,12 +17,32 @@
   <meta name="twitter:description" content="把你的链接或祝福藏进一棵圣诞树。点击升到空中，就能扫码或把整棵树分享出去。">
   <meta name="twitter:image" content="https://mw-max999.github.io/tree-qr-cn/docs/preview.png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=20261214c">
+  <link rel="stylesheet" href="styles.css?v=20261214e">
 </head>
 <body>
   <main class="page" data-mode="light">
     <h1 class="sr-only">圣诞树二维码</h1>
     <div class="snow" id="snow" aria-hidden="true"></div>
+
+    <form class="gate" id="gate" role="dialog" aria-modal="true"
+      aria-labelledby="gateTitle" aria-describedby="gateText">
+      <div class="gate-card" id="gateCard">
+        <span class="gate-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2.5l3.6 5.2h-2.2l3.4 5.2h-2.5l3.3 5.1H6.4l3.3-5.1H7.2l3.4-5.2H8.4z"/>
+            <path d="M12 18v3.5"/>
+          </svg>
+        </span>
+        <h2 id="gateTitle">这棵树有一把锁</h2>
+        <p id="gateText">输入 4 位验证码，打开藏在树里的祝福。</p>
+        <label class="sr-only" for="gateCode">验证码</label>
+        <input id="gateCode" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="4" pattern="[0-9]*" placeholder="····" aria-describedby="gateError">
+        <p class="gate-error" id="gateError" role="alert"></p>
+        <button type="submit">打开圣诞树</button>
+      </div>
+    </form>
 
     <a class="badge" href="./" aria-label="圣诞树二维码首页">
       <span class="badge-icon" aria-hidden="true">
@@ -52,7 +72,8 @@
     <div class="menu" id="menu">
       <button type="button" class="mode" id="modeBtn" title="切换深色模式" aria-label="切换深色模式"></button>
       <div class="bar">
-        <button type="button" class="collapse" id="collapseBtn" aria-expanded="true" aria-label="收起菜单">          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        <button type="button" class="collapse" id="collapseBtn" aria-expanded="true" aria-label="收起菜单">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M6 9l6 6 6-6"/>
           </svg>
@@ -77,6 +98,6 @@
     </div>
   </main>
   <noscript>这棵圣诞树需要开启 JavaScript 才能装点起来。</noscript>
-  <script src="js/bundle.js?v=20261214c"></script>
+  <script src="js/bundle.js?v=20261214e"></script>
 </body>
 </html>

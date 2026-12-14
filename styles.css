@@ -75,6 +75,132 @@ button, input { font: inherit; color: inherit; }
 
 .page button:disabled { opacity: 0.45; cursor: default; }
 
+body.locked { overflow: hidden; }
+
+/* 验证码：先落一层雪雾，输入正确才搭树。 */
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    radial-gradient(ellipse 78% 60% at 50% 24%, #fbfdff, #e9f2f9 58%, #d8e5ef 100%);
+  transition: opacity 340ms ease, visibility 340ms ease;
+}
+
+.page[data-mode=dark] .gate {
+  background:
+    radial-gradient(ellipse 78% 60% at 50% 24%, #1e3c58, #0d1d34 58%, #050b16 100%);
+}
+
+.gate.leaving {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.gate-card {
+  width: min(380px, 100%);
+  padding: 30px 26px 26px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  box-shadow: 0 26px 70px -24px #1b324a66, 0 2px 8px #1b324a14;
+}
+
+.gate-card.shake { animation: gate-shake 360ms ease; }
+
+@keyframes gate-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-7px); }
+  50% { transform: translateX(6px); }
+  75% { transform: translateX(-3px); }
+}
+
+.gate-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+
+.gate-card h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.gate-card p {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+}
+
+.gate-card input {
+  display: block;
+  width: 200px;
+  margin: 20px auto 0;
+  padding: 10px 8px 10px 8px;
+  text-align: center;
+  text-indent: 0.34em;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  font-variant-numeric: tabular-nums;
+  background: var(--field);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+.gate-card input::placeholder {
+  color: color-mix(in srgb, currentColor 30%, transparent);
+  letter-spacing: 0.3em;
+}
+
+.gate-card input:focus {
+  outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  outline-offset: 1px;
+}
+
+.gate-error {
+  min-height: 20px;
+  margin: 8px 0 0 !important;
+  font-size: 13px !important;
+  color: var(--error) !important;
+}
+
+.gate-card button[type=submit] {
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  border: 0;
+  border-radius: 99px;
+  background: var(--accent);
+  transition: opacity 160ms ease;
+}
+
+.gate-card button[type=submit]:hover { opacity: 0.88; }
+
+.page[data-mode=dark] .gate-card button[type=submit] { color: #07160f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gate { transition: none; }
+  .gate-card.shake { animation: none; }
+}
+
+
 .page button:focus-visible,
 .page a:focus-visible {
   outline: 2px solid var(--accent);
